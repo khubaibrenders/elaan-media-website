@@ -66,7 +66,7 @@ void main() {
 }`;
 const POST_FRAG = /* glsl */ `#version 300 es
 precision highp float;
-uniform sampler2D uScene; uniform vec2 uSize, uCentre, uRing; uniform float uLight, uPixel; uniform vec3 uPaper; uniform vec4 uQuiet[2]; uniform float uSoft; uniform vec3 uHole;
+uniform sampler2D uScene; uniform vec2 uSize, uCentre, uRing; uniform float uLight, uPixel; uniform vec3 uPaper; uniform vec4 uQuiet[2]; uniform float uSoft; uniform vec3 uHole; uniform vec4 uHead[2]; uniform vec2 uVeil;
 in vec2 vUv; out vec4 col_;
 vec4 tap(vec2 p) { vec2 uv = p / uSize; if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return vec4(0.0); return texture(uScene, uv); }
 float sm(float x) { x = clamp(x, 0.0, 1.0); return x * x * (3.0 - 2.0 * x); }
@@ -90,6 +90,7 @@ void main() {
   }
   colour /= wsum; cover /= wsum;
   for (int i = 0; i < 2; i++) { vec2 o = max(max(uQuiet[i].xy - gl_FragCoord.xy, gl_FragCoord.xy - uQuiet[i].zw), 0.0); float keep = smoothstep(0.0, uSoft, length(o)); colour *= keep; cover *= keep; }   // cards fade where the small text stands
+  float veil = 0.0; for (int i = 0; i < 2; i++) { vec2 o = max(max(uHead[i].xy - gl_FragCoord.xy, gl_FragCoord.xy - uHead[i].zw), 0.0); veil = max(veil, 1.0 - smoothstep(0.0, uVeil.y, length(o))); } veil = 1.0 - veil * uVeil.x; colour *= veil; cover *= veil;   // and turn pale behind the headline
   float glow = uLight * exp(-pow(dist / max(0.8 * (uRing.x - uRing.y), 1.0), 2.0));   // cards come out of white light in the middle
   vec3 paper = uPaper * clamp(length(gl_FragCoord.xy - uHole.xy) - uHole.z + 0.5, 0.0, 1.0);
   vec3 outc = paper * (1.0 - cover) + mix(colour, cover * paper, glow);
@@ -103,7 +104,7 @@ const FLOATS = 31, PARTS = [3, 4, 2, 4, 4, 4, 4, 3, 3], CUTS = 28;      // numbe
 
 export function createEngine(canvas, { width, height, layers, ground, lift = 0, count = 40, cap = 2 }) {
   const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance" }); if (!gl) return null;
-  const data = new Float32Array(count * FLOATS), kept = new Map(); let W = 1, H = 1, V = 1, dpr = 1, quiet = [], soft = 60, hole = [0, 0, -9], g;
+  const data = new Float32Array(count * FLOATS), kept = new Map(); let W = 1, H = 1, V = 1, dpr = 1, quiet = [], soft = 60, head = [], veil = 0, hole = [0, 0, -9], g;
   function program(vs, fs) { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); gl.attachShader(p, o); } gl.bindAttribLocation(p, 0, "aAt"); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(p) || "shader"); const u = {}; for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) - 1; i >= 0; i--) { const n = gl.getActiveUniform(p, i).name; u[n.replace("[0]", "")] = gl.getUniformLocation(p, n); } return { p, u }; }
   function make() {
     const half = gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"); g = { half, card: program(CARD_VERT, CARD_FRAG), post: program(POST_VERT, POST_FRAG) };
@@ -133,6 +134,7 @@ export function createEngine(canvas, { width, height, layers, ground, lift = 0, 
     get tall() { return H; },
     navy(x, y, r, l) { hole = [x, y, r]; lift = l; },                      // a dark circle in the page, and how far dark cards are lifted off it
     pictures(w, h, list) { width = w; height = h; kept.clear(); list.forEach((im, i) => kept.set(i, im)); if (gl.isContextLost()) return; gl.deleteTexture(g.pics); art(); for (const [i, im] of kept) put(i, im); },   // the same pictures, larger
+    head(rects, k) { head = rects; veil = k; },                            // the same, but cards only turn pale: k 0…1
     quiet(rects, s) { quiet = rects; soft = s; },                         // [left, top, right, bottom] in page px: cards fade out there
     // cards: rows of 31 numbers; view: { fov, centre, ring, tube, light, frames }
     draw(rows, view) {
@@ -143,7 +145,7 @@ export function createEngine(canvas, { width, height, layers, ground, lift = 0, 
         const F = view.fov, a = 10, b = 40000; gl.uniformMatrix4fv(card.u.projectionMatrix, false, [F / (W / V), 0, 0, 0, 0, F, 0, 0, 0, 0, (b + a) / (a - b), -1, 0, 0, (2 * b * a) / (a - b), 0]); gl.uniform1f(card.u.uSlots, n); gl.uniform1f(card.u.uFit, V / H); gl.uniform4fv(card.u.uFade, (view.fades || [[1, 1, 1, 1], [1, 1, 1, 1]]).flatMap((s) => s.map((x) => Math.max(1, x * dpr)))); gl.uniform3fv(card.u.uTube, view.tube); gl.uniform1f(card.u.uLift, lift); gl.uniform1i(card.u.uPics, 0); gl.uniform4fv(card.u.uFrame, view.frames.flatMap((b) => [b[0] * dpr, (H - b[3]) * dpr, b[2] * dpr, (H - b[1]) * dpr]));
         gl.bindVertexArray(g.cards); gl.drawElementsInstanced(gl.TRIANGLES, g.n, gl.UNSIGNED_SHORT, 0, n); }
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.useProgram(post.p); gl.uniform1i(post.u.uScene, 1); gl.uniform2f(post.u.uSize, W * dpr, H * dpr); gl.uniform2f(post.u.uCentre, view.centre[0] * dpr, (H - view.centre[1]) * dpr); gl.uniform2f(post.u.uRing, view.ring[0] * dpr, view.ring[1] * dpr);
-      gl.uniform1f(post.u.uLight, view.light); gl.uniform1f(post.u.uPixel, dpr); gl.uniform3fv(post.u.uPaper, ground); gl.uniform3f(post.u.uHole, hole[0] * dpr, (H - hole[1]) * dpr, hole[2] * dpr); gl.uniform1f(post.u.uSoft, soft * dpr); gl.uniform4fv(post.u.uQuiet, [0, 1].flatMap((i) => { const r = quiet[i]; return r ? [r[0] * dpr, (H - r[3]) * dpr, r[2] * dpr, (H - r[1]) * dpr] : [-9e4, -9e4, -9e4, -9e4]; }));
+      gl.uniform1f(post.u.uLight, view.light); gl.uniform1f(post.u.uPixel, dpr); gl.uniform3fv(post.u.uPaper, ground); gl.uniform3f(post.u.uHole, hole[0] * dpr, (H - hole[1]) * dpr, hole[2] * dpr); gl.uniform1f(post.u.uSoft, soft * dpr); gl.uniform2f(post.u.uVeil, veil, 40 * dpr); gl.uniform4fv(post.u.uHead, [0, 1].flatMap((i) => { const r = head[i]; return r ? [r[0] * dpr, (H - r[3]) * dpr, r[2] * dpr, (H - r[1]) * dpr] : [-9e4, -9e4, -9e4, -9e4]; })); gl.uniform4fv(post.u.uQuiet, [0, 1].flatMap((i) => { const r = quiet[i]; return r ? [r[0] * dpr, (H - r[3]) * dpr, r[2] * dpr, (H - r[1]) * dpr] : [-9e4, -9e4, -9e4, -9e4]; }));
       gl.bindVertexArray(g.full); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null);
     },
   };

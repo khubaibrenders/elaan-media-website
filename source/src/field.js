@@ -117,11 +117,11 @@ export const clockAt = (real, boost = RULES.boost, over = RULES.boostFor) => { c
 const BENDS = { least: 0.5, follow: 0.08 };
 function limit(bend, flutter, w, h) { const k = PI / max(w, h), a = abs(bend) / w + abs(flutter) * k * k, o = 1 / (BENDS.least * w); if (a <= o / 2) return [bend, flutter]; const b = a >= o * 1.5 ? o : o - (o * 1.5 - a) ** 2 / (2 * o), s = b / a; return [bend * s, flutter * s]; }
 const half = (a) => atan2(sin(2 * a), cos(2 * a)) / 2, whole = (a) => atan2(sin(a), cos(a));
-export function createField({ aspects, count, frame, tune = {} }) {
+export function createField({ aspects, count, frame, tune = {}, pictures }) {
   const K = { boost: RULES.boost, boostFor: RULES.boostFor, feed: RULES.feed, feedUntil: RULES.feedUntil, ...tune }, air = makeAir();
   const meanLife = () => { let s = 0; for (let i = 0; i < 64; i++) s += wayOf(i, frame, aspects[i % aspects.length]).life; return s / 64; };
   let clock = 0, real = 0, next = 0, due = RULES.firstCard, cards = [], gap = meanLife() / count, paper = new Map(), known = new Map();
-  const born = (n, at) => { let c = known.get(n); if (!c) { const picture = n % aspects.length, way = wayOf(n, frame, aspects[picture]); c = { n, picture, born: at, way, flight: flightOf(way, n, air, at / 10, (way.life - way.freeAt) / 10), phase: random(Math.imul(n + 1, 0xc2b2ae35))() * TAU }; known.set(n, c); } return calm(c); };
+  const born = (n, at) => { let c = known.get(n); if (!c) { const picture = pictures ? pictures[n % pictures.length] : n % aspects.length, way = wayOf(n, frame, aspects[picture]); c = { n, picture, born: at, way, flight: flightOf(way, n, air, at / 10, (way.life - way.freeAt) / 10), phase: random(Math.imul(n + 1, 0xc2b2ae35))() * TAU }; known.set(n, c); } return calm(c); };
   const calm = (c) => Object.assign(c, { curl: PI / 2, thrown: 0, ox: still(), oy: still(), felt: [0, 0], tx: still(), ty: still(), tz: still() });
   const fill = () => { while (clock >= due) { cards.push(born(next++, due)); const g = due < K.feedUntil ? gap / K.feed : gap; due += K.wave > 1 ? (next % K.wave ? g * 0.22 : g * (K.wave - (K.wave - 1) * 0.22)) : g; } cards = cards.filter((c) => clock - c.born < c.way.life); };
   const restart = () => { clock = real = next = 0; due = RULES.firstCard; cards = []; paper.clear(); };

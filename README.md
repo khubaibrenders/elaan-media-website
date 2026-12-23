@@ -1,6 +1,6 @@
 # Élaan Media website
 
-Version 02 (2026-12-23). A static site: no database, no build step needed to host it.
+Version 03 (2026-12-23). A static site: no database, no build step needed to host it.
 
 - The site is in the root folder: `index.html`, `app.js`, `cards/`, `fonts/`, `img/`.
 - Look at it locally: `python -m http.server 5210`, then open http://localhost:5210/ (double-clicking `index.html` doesn't work).
@@ -16,3 +16,9 @@ Version 02 (2026-12-23). A static site: no database, no build step needed to hos
 ## Changing it
 
 Copy `cards/`, `fonts/` and `img/` into `source/dist/`, edit the files in `source/src/`, run `bun build.ts <number>` in `source/`, then copy `app.js` and `index.html` back to the root folder. Needs bun, and Python with fontTools and brotli.
+
+New cards or photos: in `source/cards-src/` run `python grey.py`, `bun render.ts <temp folder>`, `python pack.py <temp folder>` (needs playwright, and Python with OpenCV).
+
+## Photos
+
+The beauty photos are free stock (CC0) found through Openverse; the people in them are models, not clients. Sources: `source/cards-src/photos/SOURCES.md`.

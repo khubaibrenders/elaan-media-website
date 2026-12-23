@@ -26,10 +26,10 @@ const SLOPE = PACE.map((_, i) => { const d = (j) => (PACE[j + 1][1] - PACE[j][1]
 export function paceOf(s) { if (s <= 0) return 0; if (s >= SCREENS) return END; let i = 1; while (PACE[i][0] < s) i++; const [x0, y0] = PACE[i - 1], [x1, y1] = PACE[i], h = x1 - x0, t = (s - x0) / h; return (1 + 2 * t) * (1 - t) ** 2 * y0 + t * (1 - t) ** 2 * h * SLOPE[i - 1] + t * t * (3 - 2 * t) * y1 + t * t * (t - 1) * h * SLOPE[i]; }
 export function screensTo(u) { let a = 0, b = SCREENS; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (paceOf(m) < u) a = m; else b = m; } return (a + b) / 2; }                                  // when the words come and go
 
-export function layout(W, H, pictures, nudge = [0, 0], shrink = 1) {
-  const tall = W / H < 1.1, r = min(0.24 * H, 0.3 * W) * shrink, ds = 0.9435 * r, fs = 0.226 * sqrt(W * H), box = tall ? [0, 0, W, 0.5616 * H] : [-0.08 * W, 0, 0.493 * W, H], frame = tall ? [0, 0, W, 0.5416 * H] : [0.47 * W, 0, W, H], soft = tall ? 0.075 * H : 0.075 * W;
+export function layout(W, H, pictures, nudge = [0, 0], shrink = 1, foot = 0.6 * H) {
+  const tall = W / H < 1.1, low = clamp(foot / H - 0.045, 0.5, 0.68), r = (tall ? min(0.24 * H, 0.3 * W) : min(0.275 * H, 0.3 * W)) * shrink, ds = 0.9435 * r, fs = 0.226 * sqrt(W * H), box = tall ? [0, 0, W, (low + 0.02) * H] : [-0.08 * W, 0, 0.493 * W, H], frame = tall ? [0, 0, W, low * H] : [0.47 * W, 0, W, H], soft = tall ? 0.075 * H : 0.075 * W;
   const middle = (b) => [(b[0] + b[2]) / W - 1, 1 - (b[1] + b[3]) / H], L1 = [1, 0, 0], LD = [1, (2 * nudge[0]) / W, (-2 * nudge[1]) / H], LF = [2, ...middle(box)], fw = frame[2] - frame[0], fh = frame[3] - frame[1], LG = [tall ? min((0.925 * fw) / 1000.6, (1.12 * fh) / SIZE) * 0.62 : min((0.47 * fw) / 1000.6, (0.6 * fh) / SIZE), ...middle(frame)],
-    LC = tall ? [min((0.925 * fw) / 1000.6, (1.12 * fh) / SIZE), ...middle(frame)] : [min((0.52 * W) / 1000, (0.98 * H) / 1000), 0.43, 0];
+    LC = tall ? [1.2 * min((0.925 * fw) / 1000.6, (0.74 * H) / SIZE), 0, 1 - (100 + foot - 0.09 * H) / H] : [min((0.6 * W) / 1000, (1.12 * H) / 1000), 0.42, 0];
   // the floor's places: rows that slide against each other; only what the box can show
   const da = 0.8075 * fs, db = 1.1 * fs, a0 = (PLANE / N[2]) * A[2], b0 = (PLANE / N[2]) * B[2], hw = ((box[2] - box[0]) / W) * 0.97, hh = ((box[3] - box[1]) / H) * 0.97, point = (a, b) => [0, 1, 2].map((i) => N[i] * PLANE + A[i] * a + B[i] * b), slide = (row, u) => (row & 1 ? 1 : -1) * 90 * max(0, min(u, 6.25) - 4.55) ** 2, seen = (a, b) => { let x0 = 9, x1 = -9, y0 = 9, y1 = -9; for (const i of [-0.36, 0.36]) for (const j of [-0.5, 0.5]) { const p = point(a + i * fs, b + j * fs), d = EYE - p[2]; if (d < 60) return false; const x = (2 * EYE * p[0] * 2) / (d * W), y = (2 * EYE * p[1] * 2) / (d * H); x0 = min(x0, x); x1 = max(x1, x); y0 = min(y0, y); y1 = max(y1, y); } return x1 > -hw && x0 < hw && y1 > -hh && y0 < hh; };
   let slots = []; for (let j = -4; j <= 6; j++) for (let i = -9; i <= 9; i++) { const a = a0 + (i + STAGGER[(j + 7) % 7]) * da, b = b0 + j * db; if (seen(a, b) || seen(a + slide(j + 8, 5.7), b)) slots.push({ a, b, row: j + 8 }); }
@@ -46,12 +46,15 @@ export function layout(W, H, pictures, nudge = [0, 0], shrink = 1) {
   // every carousel card has its own place in the wall: the nearest free one around the middle
   const from = (j) => { const p = hoop(angle(j, GRID + 0.3)), d = EYE - p.at[2]; return [(p.at[0] / d) * LC[0], (p.at[1] / d) * LC[0]]; }, to = ([c, q]) => [(c * COL * LG[0]) / EYE, ((shift(c) + q * ROW) * LG[0]) / EYE], home = new Map([["0,0", front]]), free = new Set([...Array(RING).keys()].filter((j) => j !== front));
   for (const cell of cells.filter(([c, q]) => c || q).sort((a, b) => hypot(...to(a)) - hypot(...to(b))).slice(0, RING - 1)) { const t = to(cell); let pick = -1, least = 1e9; for (const j of free) { const f = from(j), d = hypot(f[0] - t[0], f[1] - t[1]); if (d < least) { least = d; pick = j; } } free.delete(pick); home.set(cell.join(), pick); }
+  // the e-mail stands in the middle at the end; no second one next to it: its picture changes places with one from further away
+  const at = (c, q) => { const j = home.get(`${c},${q}`); return j !== undefined ? pictures(chosen[j]) : (((c * 5 + q * 7) % 16) + 22) % 16; }, near = [0, 1, 2].flatMap((c) => [0, 1, 2, 3, 4].filter((q) => c !== 1 || q !== 2).map((q) => at(c, q)));
+  if (near.includes(15)) { const other = [11, 10, 8, 6, 5, 4, 3, 2, 1, 0, 7, 9, 12, 13, 14].find((n) => !near.includes(n)), raw = pictures; if (other !== undefined) pictures = (i) => { const n = raw(i); return n === 15 ? other : n === other ? 15 : n; }; }
   return { n, tall, box, r, LD,
     marks: { in: MARKS.in[tall ? "tall" : "wide"], out: MARKS.out },
     // the wall's frame opens from the carousel's, and its inner edges are soft
     frame(u) { const e = smooth(GRID, GRID + 0.7, u); return tall ? [-60, -60, W + 60, mix(0.62 * H, frame[3] + 0.4 * soft, e)] : [mix(0.36 * W, frame[0] - 0.4 * soft, e), -60, W + 60, mix(H + 400, H, smooth(11.3, END, u))]; },
     fades: tall ? [[1, soft, 1, 1], [1, soft, 1, 1]] : [[1, 1, soft, 1], [soft, soft * 1.4, 1, 1]],
-    floorBox(u) { const e = u < 5 ? smooth(3.2, 3.95, u) : 1 - smooth(6.22, 6.7, u); return tall ? [-60, -60, W + 60, mix(H * 1.3, box[3] + 0.4 * soft, e)] : [-60, -60, mix(W * 1.15, box[2] + 0.4 * soft, e), H + 400]; },
+    floorBox(u) { const e = u < 5 ? (tall ? smooth(2.9, 3.5, u) : smooth(3.2, 3.95, u)) : 1 - smooth(6.22, 6.7, u); return tall ? [-60, -60, W + 60, mix(H * 1.3, box[3] + 0.4 * soft, e)] : [-60, -60, mix(W * 1.15, box[2] + 0.4 * soft, e), H + 400]; },
     drum: blade, pictures: (i) => pictures(i),
     at(u) {
       const out = [], put = (c, picture, key = 0) => c.alpha > 0.004 && c.size > 0.5 && out.push({ ...c, picture, key });
@@ -65,7 +68,7 @@ export function layout(W, H, pictures, nudge = [0, 0], shrink = 1) {
         const pan = smooth(PAN[0], PAN[1], u), dip = sin(PI * pan) ** 1.4;
         for (const [c, q] of cells) {
           const j = home.get(`${c},${q}`), k = (c + 5) * 13 + q + 6, e = j === undefined ? 1 : inOut((u - GRID - 0.035 * min(7, 2.2 * hypot(c, q))) / LAND), drift = 0.42 * ROW * smooth(PAN[1] - 0.25, END + 0.6, u) * (c & 1 ? -1 : 1), x = c * COL - goal[0] * pan, y = shift(c) + q * ROW - goal[1] * pan + drift, z = -28.8 - dip * (500 + 1450 * hash(k + 7)), m = (LG[0] * EYE) / (EYE - z);
-          if (e >= 1 && abs(x) * m > fw / 2 + 0.36 * SIZE * m || e >= 1 && abs(y) * m > fh / 2 + 0.5 * SIZE * m + 0.4 * soft) continue; let p = card([x, y, z], [0, 0, 0, 1], SIZE, 0, LG, 2); if (e < 1) { p = { ...between(hoop(angle(j, u)), p, e), clip: 2 }; p.bend += 0.25 * sin(PI * e); } else if (j === undefined) p.alpha = smooth(GRID + 0.45, GRID + 0.8, u); put(p, j !== undefined ? pictures(chosen[j]) : (((c * 5 + q * 7) % 16) + 22) % 16);
+          if (e >= 1 && abs(x) * m > fw / 2 + 0.36 * SIZE * m || e >= 1 && abs(y) * m > fh / 2 + 0.5 * SIZE * m + 0.4 * soft) continue; let p = card([x, y, z], [0, 0, 0, 1], SIZE, 0, LG, 2); if (e < 1) { p = { ...between(hoop(angle(j, u)), p, e), clip: 2 }; p.bend += 0.25 * sin(PI * e); } else if (j === undefined) p.alpha = smooth(GRID + 0.45, GRID + 0.8, u); put(p, j !== undefined ? pictures(chosen[j]) : c === 1 && q === 2 ? 15 : (((c * 5 + q * 7) % 16) + 22) % 16);
         }
       }
       return out;
