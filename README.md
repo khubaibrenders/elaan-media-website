@@ -11,7 +11,7 @@ Version 02 (2026-12-23). A static site: no database, no build step needed to hos
 1. Booking link and email: `data-booking` and `data-email` on the `<html>` tag. Until then the buttons say they aren't connected.
 2. Remove `<meta name="robots" content="noindex">` and `robots.txt`.
 3. Give `og:image` the full address of `img/share.jpg`.
-4. Final logo. The founders still have to approve the wording and portraits.
+4. Final logo.
 
 ## Changing it
 
