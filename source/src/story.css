@@ -1,0 +1,44 @@
+@font-face { font-family: "Instrument Serif"; font-style: normal; font-weight: 400; font-display: block; src: url(fonts/instrument-serif.woff2) format("woff2"); }
+@font-face { font-family: "Instrument Serif"; font-style: italic; font-weight: 400; font-display: block; src: url(fonts/instrument-serif-italic.woff2) format("woff2"); }
+@font-face { font-family: "Inter Tight"; font-style: normal; font-weight: 500 600; font-display: block; src: url(fonts/inter-tight.woff2) format("woff2"); }
+/* Two colours: navy #0B1F44 and cream #E8DCC8. The scene is drawn in greys; .ink.m and .ink.s turn black into navy and white into the lightest
+   cream, so words that cross a card always flip between the two. --paper is the grey that comes out as exactly #E8DCC8. */
+:root { --navy: #0B1F44; --cream: #E8DCC8; --light: #F6EFE2; --paper: rgb(94.043% 90.865% 83.544%); --bg: var(--cream); --fg: var(--navy); --glass: rgba(246,239,226,.55); --line: rgba(11,31,68,.14); --side: 3rem; --top: 1.25rem; }
+[data-page=navy] { --bg: var(--navy); --fg: var(--cream); --glass: rgba(24,48,94,.55); --line: rgba(232,220,200,.18); }
+:root { --show: "Instrument Serif"; --w: 400; --track: -.022em; }
+* { box-sizing: border-box; margin: 0; } html { font-size: max(12px, 1.11111vw); background: var(--bg); }
+@media (width <= 1024px) { html { font-size: 16px; } :root { --side: 2rem; } } @media (width <= 640px) { :root { --side: 1rem; --top: max(.75rem, env(safe-area-inset-top)); } } @media (width < 375px) { html { font-size: 4.267vw; } }
+body { height: 100svh; overflow: hidden; background: var(--bg); color: var(--fg); font: 500 1rem/1.25 "Inter Tight", sans-serif; -webkit-font-smoothing: antialiased; position: relative; } .js .wait > :not(.loader) { visibility: hidden; } html:not(.js) .loader { display: none; }
+a { color: inherit; text-decoration: none; } button { font: inherit; color: inherit; } :focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
+.stage { position: absolute; inset: 0; isolation: isolate; overflow: hidden; background: var(--paper); } [data-page=navy] .stage { background: #000; } #scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; }
+.ink { position: absolute; inset: 0; pointer-events: none; } .ink.m { background: #F6EDD7; mix-blend-mode: multiply; } .ink.s { background: var(--navy); mix-blend-mode: screen; }
+.hero { position: absolute; inset: 0; color: var(--paper); mix-blend-mode: difference; pointer-events: none; padding: 7rem var(--side) 2rem; }
+h1 { font-family: var(--show); font-weight: var(--w); letter-spacing: var(--track); line-height: .9; white-space: nowrap; } h1 .row { display: block; } .word_ { white-space: nowrap; } .ch { display: inline-block; transform-origin: 50% 0; } em { font-style: italic; }
+.texts { position: absolute; left: var(--side); right: var(--side); bottom: 2.25rem; display: flex; justify-content: space-between; align-items: flex-end; font-weight: 600; font-size: 1.125rem; line-height: 1.2; text-wrap: balance; } .t1 { width: 13.5rem; } .t2 { width: 19rem; }
+.mask { display: block; clip-path: inset(0 -.15em -.2em); } .mask > span { display: block; white-space: nowrap; }
+/* A: words left and right of the ring */
+h1 { position: absolute; left: var(--side); right: var(--side); top: 50%; transform: translateY(-50%); display: flex; justify-content: space-between; font-size: 8.75rem; }
+ 
+
+@media (width <= 1024px) { h1 { top: 7rem; transform: none; display: block; font-size: 7.5rem; } h1 .row + .row { text-align: right; }    }
+@media (width <= 640px) { .texts { font-size: 1rem; bottom: max(1.5rem, env(safe-area-inset-bottom)); gap: 1.25rem; } .t1 { width: 10.5rem; } .t2 { width: 11rem; } h1 { top: 5.75rem; font-size: 4.625rem; }   }
+@media (height <= 560px) and (orientation: landscape) { .hero { padding-top: 5rem; } h1 { font-size: 5.25rem; } h1 { top: 50%; transform: translateY(-50%); display: flex; }   .texts { bottom: 1.25rem; font-size: .9375rem; } }
+.nav { position: absolute; z-index: 100; top: var(--top); left: var(--side); right: var(--side); } .bar { height: 3.75rem; padding: 0 .5rem 0 1.5rem; display: flex; justify-content: space-between; align-items: center; position: relative; overflow: clip; border: 1px solid var(--line); border-radius: 1.125rem; background: var(--glass); backdrop-filter: blur(.75rem); -webkit-backdrop-filter: blur(.75rem); line-height: 1; }
+.logo { display: flex; align-items: baseline; font: var(--w) 1.875rem/1 var(--show); letter-spacing: -.01em; min-height: 2.75rem; align-items: center; } .mini { width: .849rem; height: 1.329rem; margin-top: .375rem; display: block; overflow: visible; fill: currentColor; flex: none; } .word { display: block; overflow: clip; overflow-clip-margin: 2px; padding-right: .1em; } .word b { display: block; font-weight: var(--w); }
+.links { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: flex; gap: .5rem; } .links a { padding: .9rem .875rem; display: block; clip-path: inset(.5rem 0); white-space: pre; }
+.right { display: flex; align-items: center; gap: .5rem; } .btn { height: 2.75rem; padding: 0 1.375rem; border-radius: .75rem; background: var(--fg); color: var(--bg); display: flex; align-items: center; font-weight: 600; white-space: nowrap; } .btn, .menu { transition: background-color .2s, scale .15s; } .btn:active, .menu:active { scale: .97; } @media (hover: hover) { .btn:hover { background: color-mix(in srgb, var(--fg) 86%, var(--bg)); } .links a:hover { text-decoration: underline; text-underline-offset: .3em; } }
+.menu { display: none; width: 2.75rem; height: 2.75rem; padding: 0; border-radius: .75rem; border: 1px solid var(--line); background: none; cursor: pointer; } .menu i { display: block; width: 1.125rem; height: .4375rem; margin: auto; border: solid var(--fg); border-width: 1.5px 0; }
+@media (width <= 1024px) { .links { display: none; } .menu { display: block; } } @media (width <= 640px) { .bar { padding-left: 1rem; } .btn { padding: 0 1rem; } }
+.loader { position: absolute; inset: 0; z-index: 200; pointer-events: none; overflow: hidden; } .cover { position: absolute; inset: 0; color: var(--fg); }  
+.cover { background: var(--navy); color: var(--cream); } [data-page=navy] .cover { background: none; } .under { visibility: hidden; } .loader { --big: 1.6; } @media (width <= 640px) { .loader { --big: 1.25; } }
+.mark { width: calc(45.3px * var(--big)); height: calc(70.9px * var(--big)); transform: translate(calc(50vw - 50%), calc(50svh - 50%)); position: absolute; left: 0; top: 0; overflow: visible; fill: currentColor; transform-origin: 0 0; } .count { position: absolute; left: 0; right: 0; top: calc(50% + 5.5rem); text-align: center; line-height: 1; font-variant-numeric: tabular-nums; clip-path: inset(-.15em 0 -.2em); } .count span { display: inline-block; transform-origin: 50% 100%; } 
+/* the scroll story */
+body { height: auto; overflow: visible; } html.locked { overflow: hidden; } .stage { position: sticky; inset: 0 auto auto auto; height: 100svh; width: 100%; } .nav, .loader { position: fixed; }
+.panels { position: absolute; inset: 0; } .panel { position: absolute; left: var(--side); top: 50%; width: 27rem; transform: translateY(-46%); visibility: hidden; } .panel h2 { font: var(--w) 9.5rem/.85 var(--show); letter-spacing: var(--track); white-space: nowrap; margin-left: -.03em; } .say { font: var(--w) 2.25rem/1.05 var(--show); letter-spacing: -.01em; margin: 2.25rem 0 1.5rem; } .panel ul { list-style: none; padding: 0; font-weight: 600; font-size: 1.125rem; line-height: 1.5; }
+@media (max-aspect-ratio: 11/10) { .panel { top: auto; bottom: 2.25rem; right: var(--side); width: auto; transform: none; } .panel h2 { font-size: 8rem; } }
+@media (width <= 640px) { .panel { bottom: max(1.25rem, env(safe-area-inset-bottom)); } .panel h2 { font-size: 5.25rem; } .say { font-size: 1.625rem; margin: .9rem 0 .7rem; } .panel ul { font-size: 1rem; line-height: 1.4; } }
+@media (height <= 560px) and (orientation: landscape) { .panel { transform: translateY(-38%); width: 40vw; } .panel h2 { font-size: 4.25rem; } .say { font-size: 1.375rem; margin: .8rem 0 .6rem; } .panel ul { font-size: .875rem; line-height: 1.35; } }
+html:not(.js) .film { height: auto; } html:not(.js) .stage { position: relative; height: auto; } html:not(.js) .panels { position: static; padding-top: 85svh; } html:not(.js) .panel { position: static; transform: none; visibility: visible; margin-top: 5rem; } html:not(.js) .hero { position: relative; }
+html:not(.js) .texts { bottom: auto; top: 75svh; }
+/* version D: the floor lies on the left, so its words stand on the right */
+@media (min-aspect-ratio: 11/10) { .js .panel:nth-child(2) { left: 58.4%; width: min(27rem, 39vw); } }
