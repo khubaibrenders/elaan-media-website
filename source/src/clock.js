@@ -1,5 +1,5 @@
 // Opening A's timing as pure functions. Built from the approved rules (recreations/logo-burst-v2/intro.js), shortened for Élaan:
-// the headline starts about a second earlier than Premotio's, and nothing waits longer than the real loading.
+// the headline starts about a second earlier than in the first draft, and nothing waits longer than the real loading.
 import { bezier, springCurve, out4, out3, back, letterAt, lineAt } from "./ease.js";
 import { clamp, mix } from "./field.js";
 export { springCurve, out4, out3, back, letterAt, lineAt, bezier };
