@@ -2,7 +2,7 @@
 import cv2, os, numpy as np
 os.chdir(os.path.dirname(os.path.abspath(__file__))); F, D = '../../../assets/founders/', '../dist/img/'; navy, light = np.array([0x44, 0x1F, 0x0B]), np.array([0xE2, 0xEF, 0xF6])
 for name, f, eyes in (('masifa', 'masifa-khurram-portrait-01.jpg', (462, 623, 106)), ('ali', 'ali-imran-portrait-01.jpg', (466, 686, 111))):
-    x, y, d = eyes; w = d / .235; h = w * 1.25; a, b = int(x - .47 * w), int(y - .36 * h); g = cv2.cvtColor(cv2.imread(F + f), cv2.COLOR_BGR2GRAY)[b:b + int(h), a:a + int(w)].astype(np.float32); lo, hi = np.percentile(g, (.5, 99.5)); g = np.clip((g - lo) / (hi - lo), 0, 1); u, v = .3, 3.
+    x, y, d = eyes; w = d / .252; h = w * 1.25; a, b = int(x - .47 * w), int(y - .345 * h); g = cv2.cvtColor(cv2.imread(F + f), cv2.COLOR_BGR2GRAY)[b:b + int(h), a:a + int(w)].astype(np.float32); lo, hi = np.percentile(g, (.5, 99.5)); g = np.clip((g - lo) / (hi - lo), 0, 1); u, v = .3, 3.
     for _ in range(30):
         m = (u + v) / 2
         if (g ** m).mean() > .5: u = m

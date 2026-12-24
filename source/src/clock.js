@@ -11,5 +11,5 @@ export const times = (full, o) => { const fly = full + o.hold; return { full, fl
 const inOut4 = (x) => ((x = clamp(x, 0, 1)) < 0.5 ? 8 * x ** 4 : 1 - 8 * (1 - x) ** 4), inOut3 = (x) => ((x = clamp(x, 0, 1)) < 0.5 ? 4 * x ** 3 : 1 - 4 * (1 - x) ** 3);
 export const way = (t, T, o) => inOut4((t - T.fly) / o.fly), opened = (t, T, o) => inOut3((t - T.open) / o.open);
 const slide = bezier(0.16, 1, 0.3, 1); export const bar = (t, T) => slide((t - T.fly) / 0.45);
-// A: the accent goes once round the E while the page loads, eases into its place at 100
+// The accent goes once round the E while the page loads and eases into its place at 100
 export const accentTurn = (v) => 360 * v;

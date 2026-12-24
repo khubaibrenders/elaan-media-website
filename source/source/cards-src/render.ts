@@ -1,5 +1,0 @@
-// draws cards.html, one PNG per card: bun render.ts <temp folder>, then python pack.py <temp folder>
-import { chromium } from "C:/Users/PC/STUDIO/skills/reanimate/.claude/skills/reanimate/scripts/node_modules/playwright/index.mjs"; import { normalize } from "path";
-const root = normalize(import.meta.dir + "/.."), srv = Bun.serve({ port: 0, hostname: "127.0.0.1", async fetch(r) { const f = Bun.file(root + decodeURIComponent(new URL(r.url).pathname)); return (await f.exists()) ? new Response(f) : new Response("", { status: 404 }); } });
-const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 2600, height: 1800 } }), bad: string[] = []; p.on("response", (r) => r.status() >= 400 && bad.push(r.url()));
-await p.goto(`http://127.0.0.1:${srv.port}/cards-src/cards.html`, { waitUntil: "networkidle" }); await p.evaluate(() => document.fonts.ready); const c = p.locator(".c"), n = await c.count(); for (let i = 0; i < n; i++) await c.nth(i).screenshot({ path: `${process.argv[2]}/${String(i + 1).padStart(2, "0")}.png` }); console.log(n, "cards, problems:", bad); await b.close(); srv.stop(true);

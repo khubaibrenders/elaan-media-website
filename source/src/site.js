@@ -7,11 +7,27 @@ openMenu.addEventListener("click", () => sheet.showModal()); $(".shut").addEvent
 
 // ---- headings rise once, the first time they are seen ----
 const seen = new IntersectionObserver((list) => list.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("seen"); seen.unobserve(e.target); } }), { rootMargin: "0px 0px -12% 0px", threshold: 0.15 });
-const groups = [[".mean img"], [".mean-text"], [".ways > *"], [".tabs button"], [".proof"], [".about figure"], [".claims-text p"], [".about .big"]]; for (const [q] of groups) { let n = 0, was = null; for (const e of $$(q)) { e.classList.add("rise"); n = e.parentElement === was ? n + 1 : 0; was = e.parentElement; e.style.setProperty("--n", n); } }
-$$(".up, .proof li, .month, .rise").forEach((e) => seen.observe(e));
+const groups = [[".mean-text"], [".ways h3"], [".tabs button"], [".proof"], [".claims-text p"], [".about .big"]]; for (const [q] of groups) { let n = 0, was = null; for (const e of $$(q)) { e.classList.add("rise"); n = e.parentElement === was ? n + 1 : 0; was = e.parentElement; e.style.setProperty("--n", n); } }
+$$(".up, .proof li, .month, .way, .rise").forEach((e) => seen.observe(e));
 
 // ---- the curve on top of a section: full when it comes in at the bottom of the window, flat before it reaches the menu bar ----
 if (!matchMedia("(prefers-reduced-motion: reduce)").matches || new URLSearchParams(location.search).has("motion")) { const list = $$(".services, .packages, .claims, .close").map((e) => ({ e, was: "" })); let due = false; const bend = () => { due = false; const h = innerHeight; for (const s of list) { const t = s.e.getBoundingClientRect().top / h, x = Math.min(1, Math.max(0, (t - 0.12) / 0.78)), v = t > 1.3 || t < -0.1 ? "0" : (x * x * (3 - 2 * x)).toFixed(3); if (v !== s.was) s.e.style.setProperty("--arc", (s.was = v)); } }, ask = () => { if (!due) { due = true; requestAnimationFrame(bend); } }; addEventListener("scroll", ask, { passive: true }); addEventListener("resize", ask); ask(); }
+
+// ---- pictures that move with the page, the way the cards above do: they come in tilted, small and close to the reader's eye level, and lie flat once they are in the middle ----
+const ease3 = (x) => ((x = Math.min(1, Math.max(0, x))), 1 - (1 - x) ** 3), flat = matchMedia("(prefers-reduced-motion: reduce)").matches && !new URLSearchParams(location.search).has("motion"), put = (e, t) => { if (e.was !== t) e.style.transform = e.was = t; };
+if (!flat) {
+  const opens = [...$$(".open").map((e) => [e, e.firstElementChild, -5]), ...$$(".tilt").map((e, i) => [e, e.firstElementChild.firstElementChild, i ? 3.5 : -3.5])], pile = $$(".aim .pic"), prints = pile.map((e) => e.firstElementChild), rowOf = $(".aims"); let due = false;
+  const topOf = (e) => { let y = -scrollY; for (; e; e = e.offsetParent) y += e.offsetTop; return y; };       // the place on the page without the movement itself
+  const move = () => { due = false; const h = innerHeight, slim = innerWidth <= 900;
+    for (const [e, pic, turn] of opens) { const t = topOf(e) / h; if (t > 1.4 || t < -1.6) continue; const x = Math.min(1, Math.max(0, (1.02 - t) / 0.8)), k = (1 - x) ** 2.2, box = e.classList.contains("tilt") ? e.firstElementChild : e; put(box, k ? `perspective(1400px) translateY(${(-6 * k).toFixed(2)}%) rotateX(${(26 * k).toFixed(2)}deg) rotate(${(turn * k).toFixed(2)}deg) scale(${(1 - 0.42 * k).toFixed(4)})` : ""); put(pic, k ? `scale(${(1 + 0.32 * k).toFixed(4)})` : ""); }
+    const at = topOf(rowOf) / h; if (at > 1.3 || at + rowOf.offsetHeight / h < -0.3) return;
+    if (slim) { const w = rowOf.clientWidth; prints.forEach((p, i) => { const c = pile[i].parentElement, d = (c.offsetLeft - rowOf.offsetLeft + c.offsetWidth / 2 - rowOf.scrollLeft - w / 2) / w, x = Math.max(-1, Math.min(1, d)); put(p, `perspective(900px) translateX(${(x * -16).toFixed(1)}%) rotateY(${(x * -38).toFixed(1)}deg)`); }); return; }
+    // the pile: each picture swings up from below onto the ones before it, and those sink back a little
+    const seat = parseFloat(getComputedStyle(pile[0]).top), inAt = pile.map((p, i) => { const home = topOf(rowOf) + (i ? rowsTop[i] : 0); return i ? ease3(1 - (home - seat) / (0.62 * h)) : 1; });
+    prints.forEach((p, i) => { let under = 0; for (let j = i + 1; j < 4; j++) under += inAt[j]; const k = 1 - inAt[i]; put(p, `perspective(1400px) translateY(${(-0.9 * under).toFixed(2)}rem) rotateX(${(-34 * k).toFixed(2)}deg) rotate(${(7 * k).toFixed(2)}deg) scale(${(1 - 0.045 * under + 0.06 * k).toFixed(4)})`); }); };
+  let rowsTop = []; const plan = () => { rowsTop = $$(".aim .words").map((e) => e.offsetTop - rowOf.offsetTop); prints.forEach((p) => put(p, "")); ask(); }, ask = () => { if (!due) { due = true; requestAnimationFrame(move); } };
+  addEventListener("scroll", ask, { passive: true }); rowOf.addEventListener("scroll", ask, { passive: true }); addEventListener("resize", plan); addEventListener("load", plan); document.fonts.ready.then(plan); plan();
+}
 
 // ---- packages: an example month of four weeks, Monday to Sunday ----
 const ICON = { reel: '<svg viewBox="0 0 12 12"><path d="M3 1.6v8.8L10.4 6z"/></svg>', call: '<svg viewBox="0 0 24 24"><path d="M6.6 3 9.8 3l1.6 4.4-2.2 1.7a12 12 0 0 0 5.7 5.7l1.7-2.2L21 14.200v3.200A3.400 3.400 0 0 1 17.600 21 14.600 14.600 0 0 1 3 6.400 3.400 3.400 0 0 1 6.600 3z"/></svg>', report: '<svg viewBox="0 0 24 24"><path d="M4 20V11h4v9zM10 20V4h4v16zM16 20v-6h4v6z"/></svg>' };
