@@ -19,17 +19,20 @@ export function compose(W, H, room) {
   return { kind, tall, regions: { floor: [-0.08 * W, 0, min(0.493 * W, room.left - 0.05 * W), H], floorSize: kind === "ultrawide" ? 0.9 : 1, drum: boxAt(dx, mid, dw, min(0.6 * H, high)), carousel: boxAt(kx, mid, kw, high * 0.8), wall: { frame: [wx, 0, W, H], size: min(high * 0.72, ((W - wx) * 0.46) / 0.7067), top: room.nav, end: H } } };
 }
 
-// ---- how far to scroll: [screens scrolled, place in the story]. Movement gets room, standing still gets little ----
-const WIDE = [[0, 0], [1.3, 1.3], [1.75, 1.76], [3.35, 3.8], [4.2, 5.95], [5.95, 8.5], [6.7, 9.9], [7.45, 10.75], [7.75, 10.98], [8.55, 11.68], [8.9, END]], TALL = [[0, 0], [1.05, 1.3], [1.45, 1.76], [2.75, 3.8], [3.45, 5.95], [4.95, 8.5], [5.55, 9.9], [6.15, 10.75], [6.4, 10.98], [7.05, 11.68], [7.4, END]];
+// ---- how far to scroll: every change from one scene to the next takes the same scroll (LEG screens) ----
+// Ten steps per change. Worked out from the movement measured on the screen (.reanimate/motion-map.ts, even.py): the cards move at an even
+// speed the whole way, so no stretch of scrolling does nothing and none does everything at once.
+const WIDE = [0.0, 0.266, 0.425, 0.56, 0.705, 0.865, 1.043, 1.233, 1.42, 1.591, 1.74, 2.058, 2.356, 2.631, 2.873, 3.096, 3.327, 3.606, 4.099, 4.874, 5.4, 6.008, 6.665, 7.08, 7.359, 7.593, 7.84, 8.119, 8.402, 8.752, 9.6, 9.96, 10.245, 10.432, 10.597, 10.756, 10.901, 11.039, 11.183, 11.364, 11.72];
+const TALL = [0.0, 0.281, 0.444, 0.582, 0.722, 0.869, 1.023, 1.196, 1.392, 1.578, 1.74, 2.032, 2.31, 2.565, 2.787, 2.991, 3.202, 3.426, 3.694, 4.506, 5.4, 5.999, 6.585, 6.963, 7.24, 7.471, 7.722, 8.016, 8.327, 8.705, 9.6, 9.962, 10.245, 10.426, 10.585, 10.745, 10.893, 11.032, 11.176, 11.359, 11.72];
+export const LEG = 1.04, SCREENS = 4.212;      // the page itself moves on from SCREENS; the last step (Retain to the next section) is as long as the others
 export function pacing(tall) {
-  const P = tall ? TALL : WIDE, last = P.length - 1, d = (j) => (P[j + 1][1] - P[j][1]) / (P[j + 1][0] - P[j][0]), slope = P.map((_, i) => (i === 0 ? d(0) : i === last ? 0.4 : (2 * d(i - 1) * d(i)) / (d(i - 1) + d(i)))), SCREENS = P[last][0];
-  const paceOf = (s) => { if (s <= 0) return 0; if (s >= SCREENS) return END; let i = 1; while (P[i][0] < s) i++; const [x0, y0] = P[i - 1], [x1, y1] = P[i], h = x1 - x0, t = (s - x0) / h; return (1 + 2 * t) * (1 - t) ** 2 * y0 + t * (1 - t) ** 2 * h * slope[i - 1] + t * t * (3 - 2 * t) * y1 + t * t * (t - 1) * h * slope[i]; };
+  const T = tall ? TALL : WIDE, P = [...T.map((u, i) => [(i / 10) * LEG, u]), [SCREENS, END]], last = P.length - 1, d = (j) => (P[j + 1][1] - P[j][1]) / (P[j + 1][0] - P[j][0]), slope = P.map((_, i) => (i === 0 ? d(0) : i === last ? 0.4 : (2 * d(i - 1) * d(i)) / (d(i - 1) + d(i))));
+  const paceOf = (s) => { if (s <= 0) return 0; if (s >= SCREENS) return END; const i = min(last, Math.floor((s / LEG) * 10 + 1e-9) + 1), [x0, y0] = P[i - 1], [x1, y1] = P[i], h = x1 - x0, t = (s - x0) / h; return (1 + 2 * t) * (1 - t) ** 2 * y0 + t * (1 - t) ** 2 * h * slope[i - 1] + t * t * (3 - 2 * t) * y1 + t * t * (t - 1) * h * slope[i]; };
   const screensTo = (u) => { let a = 0, b = SCREENS; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (paceOf(m) < u) a = m; else b = m; } return (a + b) / 2; };
   return { SCREENS, paceOf, screensTo };
 }
-export const LONGEST = [WIDE.at(-1)[0], TALL.at(-1)[0]];
-// when each chapter's words come and go, and when each bar at the top fills
-export const marks = (tall) => ({ in: tall ? [1.1, 3.4, 7.1, 10.42] : [1.16, 3.62, 7.6, 10.52], out: [tall ? 2.5 : 2.3, 5.66, 9.8, 99], bars: [0.8, 2.9, 6.8, 10.1, END], rest: [0, 1.6, 4.7, 9.3, 11.85] });
+// the words come and go at the same moment of every change (b = changes done: 1 at Attract, 4 at Retain): `in` = how far their arrival is, in the seconds of clock.js; `off` = how far their leaving is
+export const words = (b, k) => ({ in: ((b - k - 0.69) / 0.31) * 1.55, off: k === 3 ? -1 : (b - k - 1.012) * 2 });
 
 // ---- the light: how strong the rays are, and what is in focus (distance, zoom included) ----
 export function mood(u, C) {

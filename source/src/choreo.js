@@ -80,7 +80,7 @@ export function choreography({ W, H, frame, regions, tall, soft }) {
 
   // ---- 4. the wall: columns of large cards. The carousel's twelve cards fly to the places around the middle, everything else waits outside the frame.
   // Then the wall moves on as one body: it steps back, turns a little, its columns slide one after the other, and it closes in on the email.
-  const OPEN = 10, LAND4 = 0.62, WAIT4 = 0.03, PAN = [10.98, 11.66], wall = regions.wall, SZ = wall.size, CW = SZ * 0.7067 * 1.03, RH = SZ * 1.021, wf = wall.frame, LW = [1, (wf[0] + min(wf[2], W)) / W - 1, 1 - (max(wf[1], wall.top) + min(wf[3], wall.end)) / H], lift = (c) => (c === 0 ? 0 : c === 1 ? -0.18 : c === -1 ? 0.28 : hash(c + 40) - 0.5), MAILS = [1, 2];
+  const OPEN = 10, LAND4 = 0.62, WAIT4 = 0.03, PAN = [10.4, 11.66], wall = regions.wall, SZ = wall.size, CW = SZ * 0.7067 * 1.03, RH = SZ * 1.021, wf = wall.frame, LW = [1, (wf[0] + min(wf[2], W)) / W - 1, 1 - (max(wf[1], wall.top) + min(wf[3], wall.end)) / H], lift = (c) => (c === 0 ? 0 : c === 1 ? -0.18 : c === -1 ? 0.28 : hash(c + 40) - 0.5), MAILS = [1, 2];
   const cells = []; for (let c = -5; c <= 6; c++) for (let q = -4; q <= 6; q++) cells.push([c, q]); const keyOf = (c, q) => (c + 5) * 11 + q + 4;
   const pane = (c, q, u) => {
     const t = clamp((u - PAN[0]) / (PAN[1] - PAN[0])), h = hump(t), e = calm(0, 0.94, t), k = 1 - 0.3 * h, late = 0.05 * (c - 1), slide = calm(0.03 + max(0, late), 0.97 + min(0, late), t) * (MAILS[1] + lift(1)), x = (c - MAILS[0] * e) * CW * k, y = (lift(c) + q - slide) * RH * k, yaw = -0.2 * h, pitch = 0.1 * h, f = qMul(X(-pitch), Y(yaw));

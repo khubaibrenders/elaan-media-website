@@ -1,6 +1,6 @@
 # Élaan Media website
 
-Version 06 (2026-12-23), full colour. A static site: no database, no build step needed to host it.
+Version 08 (2026-12-24), full colour, half-automatic scrolling. A static site: no database, no build step needed to host it.
 
 - The site is in the root folder: `index.html`, `app.js`, `cards/`, `fonts/`, `img/`.
 - Look at it locally: `python -m http.server 5210`, then open http://localhost:5210/ (double-clicking `index.html` doesn't work).

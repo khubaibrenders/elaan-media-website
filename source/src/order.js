@@ -58,7 +58,7 @@ export function planner(at, W, H) {
     add(list) { for (const [a, b] of list) { for (let i = done.length - 1; i >= 0; i--) if (done[i].a === a) done.splice(i, 1); jobs = jobs.filter((j) => j.a !== a); jobs.push({ a, it: work(a, b) }); } },
     get busy() { return jobs.length; },
     // works for so many milliseconds; first the stretch nearest to where we are
-    run(ms, u = 0) { if (!jobs.length) return; jobs.sort((p, q) => abs(p.a - u) - abs(q.a - u)); const until = performance.now() + ms; do { const j = jobs[0], r = j.it.next(); if (r.done) { done.push(r.value); jobs.shift(); if (!jobs.length) return; } } while (performance.now() < until); },
+    run(ms, u = 0, upto = 99) { if (!jobs.length) return; jobs.sort((p, q) => abs(p.a - u) - abs(q.a - u)); if (jobs[0].a > upto) return; const until = performance.now() + ms; do { const j = jobs[0], r = j.it.next(); if (r.done) { done.push(r.value); jobs.shift(); if (!jobs.length) return; } } while (performance.now() < until); },
     sort(u, cards) { const s = done.find((d) => u >= d.a && u <= d.b); if (!s) return byDepth(cards).map((i) => cards[i]); const r = s.ranks[min(s.ranks.length - 1, Math.floor((u - s.a) / STEP + 0.5))]; return cards.slice().sort((p, q) => (r.get(p.id) ?? -1) - (r.get(q.id) ?? -1)); },
     get report() { return done.map((d) => ({ from: d.a, to: d.b, pairs: d.runs.length, swaps: d.runs.filter((r) => r.swaps).map((r) => ({ cards: [r.a, r.b], at: +(d.a + r.at * STEP).toFixed(2), times: r.swaps })) })); },
   };
