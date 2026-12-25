@@ -16,19 +16,22 @@ export function createGlide({ stops, step, ready }) {
   const next = (s, dir) => { const l = stops(); return dir > 0 ? l.find((x) => x > s + NEAR) : l.findLast((x) => x < s - NEAR); };
   const mine = (dir, s = here()) => (dir > 0 ? s < last() - NEAR : s <= last() + NEAR && s > NEAR);
   const start = (to, v0 = 0, longest) => { if (to === undefined) return; const s = here(); if (abs(to - s) < 1e-4) return; run = { from: s, s, to, t: 0, rate: 1, want: 1, dir: sign(to - s), ...travel(to - s, v0, longest) }; armed = false; };
-  const push = (dir, fresh, v0) => { if (!run) return start(next(here(), dir), v0); if (dir !== run.dir) { const v = run.speed(run.t) * run.rate; start(next(run.s, dir), v); } else if (run.t > ON * run.T) { const to = next(run.to, dir); if (to !== undefined) start(to, run.speed(run.t) * run.rate, TIME * 1.15); } else if (fresh && run.t > 0.35) { run.want = HURRY; if (run.t > SECOND) run.then = true; } };
+  const push = (dir, fresh, v0) => { if (!run) return start(next(here(), dir), v0); if (dir !== run.dir) { const v = run.speed(run.t) * run.rate; start(next(run.s, dir), v); } else if (run.t > ON * run.T) { const to = next(run.to, dir); if (to !== undefined) start(to, run.speed(run.t) * run.rate, TIME * 1.15); } else if (fresh && run.t > 0.35) { run.want = HURRY; run.then = run.t > SECOND && next(run.to, dir) !== undefined; } };
   const stop = () => { run = null; };
 
   // ---- wheel and trackpad. One push of a trackpad keeps sending events for a second or more: those fade away and must not start the next glide.
   // A pause alone proves nothing (a busy computer makes pauses too): after it, a push must be as strong as before ----
-  let log = [], tail = null, sum = 0, chain = false;
+  let log = [], tail = null, sum = 0, chain = false, steady = 0; const mean = (l) => l.reduce((n, x) => n + x[1], 0) / l.length, out = (dir, s) => dir > 0 && s >= last() - NEAR;      // out: nothing more to glide to, the rest of the page scrolls the ordinary way
   const wheel = (e) => {
     if (e.ctrlKey || !ready() || abs(e.deltaX) > abs(e.deltaY) || !e.deltaY) return; const d = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? innerHeight : 1), dir = sign(d), size = abs(d), t = e.timeStamp || performance.now(), before = tail;
     const gap = before ? t - before[0] : 1e9, turned = before && dir !== before[2]; if (gap > 140 || turned) { log = []; sum = 0; } tail = [t, size, dir]; log = log.filter((x) => t - x[0] < 320); const old = log.findLast((x) => t - x[0] > 110); log.push([t, size, dir]); seen = performance.now(); sum += d;
     const low = min(...log.slice(0, -1).filter((x) => t - x[0] < 260).map((x) => x[1])), fresh = gap > 400 || turned || (gap > 140 && size >= 4 && size >= 0.9 * before[1]) || (size >= 14 && size > 1.6 * low), kept = old && size >= 8 && size >= 0.92 * old[1];      // kept: still being pushed, not fading
-    if (!e.cancelable) return;
-    if (run) { e.preventDefault(); if (dir === run.dir ? fresh || (kept && run.t > 0.8 * run.T) : abs(sum) >= 10) { push(dir, fresh); if (fresh) log = log.slice(-1); } return; }
-    if (chain && !fresh && !(kept && seen - arrived > 260)) return e.preventDefault();
+    // someone who simply keeps scrolling, however softly, is not a fading push: that counts too
+    const older = log.filter((x) => t - x[0] >= 150), newer = log.filter((x) => t - x[0] < 150); if (gap > 140 || !older.length || mean(newer) < 0.95 * mean(older)) steady = 0; else if (size >= 2) steady += size;
+    if (!e.cancelable && !run) return;
+    if (run && run.t > ON * run.T && out(dir, run.to) && (fresh || kept)) { stop(); chain = false; return; }      // already leaving the story: scrolling on takes over from the glide
+    if (run) { if (e.cancelable) e.preventDefault(); if (dir === run.dir ? fresh || (kept && run.t > 0.8 * run.T) : abs(sum) >= 10) { push(dir, fresh); if (fresh) log = log.slice(-1); } return; }
+    if (chain && !fresh && !(kept && seen - arrived > 260) && !(steady > 60 && seen - arrived > 450) && !(out(dir, here()) && seen - arrived > 120)) return e.preventDefault();
     chain = false; if (!mine(dir)) return; e.preventDefault(); if (abs(sum) >= 10) { chain = true; push(dir); }
   };
   // ---- finger: the page follows it for a moment, then goes on by itself ----
@@ -51,7 +54,7 @@ export function createGlide({ stops, step, ready }) {
   // ---- everything else that moves the page (scrollbar, links, the swing of a swipe that began further down): let it finish, then go to a resting place ----
   addEventListener("scroll", () => { const y = scrollY; if (y !== was) way = sign(y - was); was = y; if (run || abs(y - ours) < 1.5) return; ours = -1; armed = true; seen = performance.now(); }, { passive: true });
   addEventListener("pointerdown", (e) => { grip = e.pointerType === "mouse" && e.clientX >= document.documentElement.clientWidth; }, { passive: true }); addEventListener("pointermove", (e) => { if (!e.buttons) grip = false; }, { passive: true }); addEventListener("pointerup", () => { grip = false; }, { passive: true });
-  addEventListener("click", (e) => { if (e.target.closest?.("a[href^='#']")) stop(); }, true); addEventListener("touchend", up, { passive: true }); addEventListener("touchcancel", up, { passive: true }); addEventListener("keydown", key); addEventListener("resize", () => { if (run) { stop(); armed = true; seen = performance.now(); } });
+  addEventListener("click", (e) => { if (e.target.closest?.("a[href^='#']")) stop(); }, true); addEventListener("touchend", up, { passive: true }); addEventListener("touchcancel", up, { passive: true }); addEventListener("keydown", key);
   // listeners that may hold the scroll back exist only while the story is on screen, so the rest of the page scrolls as light as ever
   let on = false; const listen = (want) => { if (want === on) return; on = want; const f = want ? addEventListener : removeEventListener; f("wheel", wheel, { passive: false }); f("touchstart", down, { passive: true }); f("touchmove", move, { passive: false }); };
 
@@ -59,10 +62,12 @@ export function createGlide({ stops, step, ready }) {
     // once per picture, before the story looks where the page is. Gives the exact place while gliding (the browser rounds to whole pixels)
     tick(dt) {
       const t = performance.now(); listen(!!run || (chain && t - seen < 400) || scrollY / step() < last() + 0.06); if (!ready()) return null;
-      if (run) { run.rate += (run.want - run.rate) * (1 - Math.exp(-dt / 0.18)); run.t += dt * run.rate; run.s = run.from + run.place(run.t); const s = run.s; put(s); if (run.then && run.t > ON * run.T) push(run.dir, true); else if (run.t >= run.T) { arrived = t; run = null; } return s; }
+      if (run) { run.rate += (run.want - run.rate) * (1 - Math.exp(-dt / 0.18)); run.t += dt * run.rate; run.s = run.from + run.place(run.t); const s = run.s; put(s); if (run.then && run.t > ON * run.T) { run.then = false; push(run.dir, true); } if (run.t >= run.T) { arrived = t; steady = 0; run = null; } return s; }
       if (armed && !finger && !grip && t - seen > 170) { armed = false; const s = here(), l = stops(); if (s > NEAR && s < last() - NEAR && !l.some((x) => abs(x - s) < NEAR)) { const back = next(s, -way), to = next(s, way); start(abs(s - back) < 0.05 ? back : to); } }
       return null;
     },
+    // the window changed (F11, a turned phone, zoom): places are counted in screens, so a glide simply goes on in the new size
+    resized() { if (run) { const to = stops().reduce((a, b) => (abs(b - run.to) < abs(a - run.to) ? b : a)); if (abs(to - run.to) > 1e-3) { const v = run.speed(run.t) * run.rate; start(to, v); } if (run) put(run.s); } else ours = scrollY; was = scrollY; armed = !run && armed; },
     to: (s, longest) => start(s, run ? run.speed(run.t) * run.rate : 0, longest), stop, hush() { stop(); armed = false; ours = scrollY; }, get run() { return run; }, get near() { return performance.now() - arrived < 400; },
   };
 }
